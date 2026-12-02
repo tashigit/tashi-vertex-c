@@ -32,8 +32,8 @@ Use CMake's `FetchContent` to automatically download the pre-built library from 
 ```cmake
 include(FetchContent)
 
-set(TASHI_VERTEX_VERSION "0.14.0")
-set(TASHI_VERTEX_URL "https://github.com/tashigg/tashi-vertex-c/releases/download/v${TASHI_VERTEX_VERSION}/tashi-vertex-${TASHI_VERTEX_VERSION}.zip")
+set(TASHI_VERTEX_VERSION "0.16.0-rc3")
+set(TASHI_VERTEX_URL "https://github.com/tashigit/tashi-vertex-c/releases/download/v${TASHI_VERTEX_VERSION}/tashi-vertex-${TASHI_VERTEX_VERSION}.zip")
 
 FetchContent_Declare(
     TASHI_VERTEX
@@ -52,6 +52,10 @@ if(WIN32)
     set_target_properties(TASHI_VERTEX PROPERTIES IMPORTED_LOCATION "${TASHI_VERTEX_LIB_DIR}/tashi-vertex.dll")
 elseif(APPLE)
     set_target_properties(TASHI_VERTEX PROPERTIES IMPORTED_LOCATION "${TASHI_VERTEX_LIB_DIR}/libtashi-vertex.dylib")
+elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
+    set_target_properties(TASHI_VERTEX PROPERTIES IMPORTED_LOCATION "${TASHI_VERTEX_LIB_DIR}/libtashi-vertex-arm64.so")
+elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^riscv64")
+    set_target_properties(TASHI_VERTEX PROPERTIES IMPORTED_LOCATION "${TASHI_VERTEX_LIB_DIR}/libtashi-vertex-riscv64.so")
 else()
     set_target_properties(TASHI_VERTEX PROPERTIES IMPORTED_LOCATION "${TASHI_VERTEX_LIB_DIR}/libtashi-vertex.so")
 endif()
@@ -66,7 +70,7 @@ target_link_libraries(my_app PRIVATE TASHI_VERTEX)
 
 ### Manual
 
-Download the latest `.zip` release from [GitHub Releases](https://github.com/tashigg/tashi-vertex-c/releases) and extract it. The archive contains `include/` and `lib/` directories that you can integrate into your build system of choice.
+Download the latest `.zip` release from [GitHub Releases](https://github.com/tashigit/tashi-vertex-c/releases) and extract it. The archive contains `include/` and `lib/` directories that you can integrate into your build system of choice.
 
 ## Quick Start
 
@@ -181,8 +185,8 @@ int main() {
 | `TVOptions` | Engine configuration (heartbeat, latency, epoch size, threading, etc.) |
 | `TVMessage` | Received message type — either `TV_MESSAGE_EVENT` or `TV_MESSAGE_SYNC_POINT` |
 | `TVEvent` | A finalized event carrying consensus-ordered transactions |
-| `TVKeySecret` | Ed25519 secret key for signing (Base58/DER serializable) |
-| `TVKeyPublic` | Ed25519 public key for verification (Base58/DER serializable) |
+| `TVKeySecret` | ECDSA P-256 secret key for signing (Base58/DER serializable) |
+| `TVKeyPublic` | ECDSA P-256 public key for verification (Base58/DER serializable) |
 | `TVPeers` | Set of network participants with addresses and capabilities |
 | `TVSyncPoint` | Session management decision from the consensus layer |
 | `TVResult` | Error code returned by all fallible functions (`TV_OK` on success) |
