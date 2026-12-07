@@ -5,6 +5,7 @@
 #include <tashi-vertex/engine.h>
 #include <tashi-vertex/error.h>
 #include <tashi-vertex/event.h>
+#include <tashi-vertex/fast_lane.h>
 #include <tashi-vertex/key-public.h>
 #include <tashi-vertex/key-secret.h>
 #include <tashi-vertex/message.h>
