@@ -91,7 +91,7 @@ extern TVResult tv_fast_lane_start(const TVContext* context, const TVKeySecret* 
  * @brief Signs a status message and sends it to every other node.
  *
  * At most TV_FAST_LANE_MAX_PAYLOAD bytes. Delivery is not confirmed; a message that is lost is
- * replaced by the next one.
+ * replaced by the next one. Returns TV_ERROR_SIGN if the message could not be signed.
  */
 extern TVResult tv_fast_lane_send(const TVFastLane* lane, const uint8_t* data, size_t len);
 
