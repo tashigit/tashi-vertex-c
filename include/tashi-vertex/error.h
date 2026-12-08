@@ -36,6 +36,9 @@ typedef enum {
 
   /** @brief The transaction data exceeds the maximum allowed size (512 MiB). */
   TV_ERROR_TRANSACTION_DATA_TOO_LARGE = -11,
+
+  /** @brief Failed to sign a message with the node's secret key. */
+  TV_ERROR_SIGN = -12,
 } TVResult;
 
 #endif  // TASHI_VERTEX_ERROR_H
