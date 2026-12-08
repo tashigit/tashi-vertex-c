@@ -35,11 +35,12 @@
  *
  * Restarts and replays: each tv_fast_lane_start() picks a random boot id, and the sequence number
  * counts up from 1 within it. Neither uses the clock, so when a node's clock steps back, for
- * example after a power loss with no time source, nothing changes for the lane: the node is heard
- * as soon as its lane starts. A receiver drops a copy of a message from any boot it has seen, and
- * it remembers the last 64 boots of each sender. A message from a boot it has not seen is
- * accepted, so a recorded message replayed to a node whose lane has just started, or from a boot
- * older than the last 64, is accepted once. If a stale value matters, check sent_ms.
+ * example after a power loss with no time source, nothing changes for the lane. After a restart,
+ * the new boot is heard once the previous boot has been quiet for 3 seconds, by the receiver's
+ * monotonic clock. Replayed messages from old boots are rejected while the sender is live. A node
+ * whose lane has just started accepts the first valid message from each sender, which can be a
+ * recorded one, and so does a node whose sender has been silent for 3 seconds. If a stale value
+ * matters, check sent_ms.
  *
  * @see tv_free() to release the lane. Freeing the context first ends the lane's subscription, and
  * the lane must still be freed after.
