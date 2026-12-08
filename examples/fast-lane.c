@@ -2,7 +2,10 @@
  *
  * Each node signs its status with its Vertex key and sends it straight to the others, outside
  * consensus. The same address book would also be passed to tv_engine_start(); the lane listens on
- * each node's port plus the offset (1000 here). */
+ * each node's port plus the offset (1000 here).
+ *
+ * Messages are queued in the lane until they are read, with only the newest one kept per sender,
+ * so a message that arrives before tv_fast_lane_subscribe() is still delivered. */
 
 #include <stdio.h>
 #include <string.h>
@@ -12,12 +15,19 @@
 static void on_status(TVResult result, const TVKeyPublic* sender, uint64_t seq, uint64_t sent_ms,
                       const uint8_t* data, size_t len, void* user_data) {
   (void)sender;
+  int node = *(int*)user_data;
   if (result != TV_OK) {
-    printf("lane closed\n");
+    /* The lane was freed. This is the last call, so user_data could be released here. */
+    printf("node %d: lane closed\n", node);
     return;
   }
-  printf("node %d: %.*s (seq %llu, sent at %llu ms)\n", *(int*)user_data, (int)len,
-         (const char*)data, (unsigned long long)seq, (unsigned long long)sent_ms);
+  printf("node %d: %.*s (seq %llu, sent at %llu ms)\n", node, (int)len, (const char*)data,
+         (unsigned long long)seq, (unsigned long long)sent_ms);
+}
+
+static void pause_ms(long ms) {
+  struct timespec wait = {0, ms * 1000 * 1000};
+  nanosleep(&wait, NULL);
 }
 
 int main(void) {
@@ -41,17 +51,26 @@ int main(void) {
     if (tv_fast_lane_start(context, &keys[i], peers, 1000, &lanes[i]) != TV_OK) return 1;
   }
 
-  int ids[3] = {0, 1, 2};
-  tv_fast_lane_recv(lanes[1], on_status, &ids[1]);
-  tv_fast_lane_recv(lanes[2], on_status, &ids[2]);
-
+  /* Node 0 sends before anyone subscribes. Its status waits in the lanes of nodes 1 and 2. */
   const char* status = "{\"id\":0,\"role\":\"search\",\"lat\":1.2931234,\"lon\":103.8501234}";
   tv_fast_lane_send(lanes[0], (const uint8_t*)status, strlen(status));
+  pause_ms(100);
 
-  /* Give the receive callbacks a moment, then free the lanes before the context. */
-  struct timespec wait = {0, 200 * 1000 * 1000};
-  nanosleep(&wait, NULL);
+  int ids[3] = {0, 1, 2};
+  for (int i = 1; i < 3; i++) {
+    if (tv_fast_lane_subscribe(lanes[i], on_status, &ids[i]) != TV_OK) return 1;
+  }
 
+  /* Node 1 moves and sends an update each step. */
+  for (int step = 1; step <= 3; step++) {
+    char update[64];
+    snprintf(update, sizeof update, "{\"id\":1,\"role\":\"search\",\"step\":%d}", step);
+    tv_fast_lane_send(lanes[1], (const uint8_t*)update, strlen(update));
+    pause_ms(100);
+  }
+
+  /* Free the lanes before the context. Each subscribed lane makes one last call, and freeing the
+   * context waits for it. */
   for (int i = 0; i < 3; i++) tv_free(lanes[i]);
   tv_free(peers);
   tv_free(context);
