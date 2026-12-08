@@ -37,10 +37,11 @@
  * counts up from 1 within it. Neither uses the clock, so when a node's clock steps back, for
  * example after a power loss with no time source, nothing changes for the lane. After a restart,
  * the new boot is heard once the previous boot has been quiet for 3 seconds, by the receiver's
- * monotonic clock. Replayed messages from old boots are rejected while the sender is live. A node
- * whose lane has just started accepts the first valid message from each sender, which can be a
- * recorded one, and so does a node whose sender has been silent for 3 seconds. If a stale value
- * matters, check sent_ms.
+ * monotonic clock. Replayed messages from old boots are rejected while the sender is live, that is
+ * while it sends at least once every 3 seconds, so send more often than that. A node whose lane
+ * has just started accepts the first valid message from each sender, which can be a recorded one,
+ * and so does a node whose sender has been silent for 3 seconds. A recorded boot replayed in order
+ * then stays current for as long as the recording lasts. If a stale value matters, check sent_ms.
  *
  * @see tv_free() to release the lane. Freeing the context first ends the lane's subscription, and
  * the lane must still be freed after.
@@ -65,8 +66,9 @@ typedef struct TVFastLane TVFastLane;
  * @param user_data The pointer given to tv_fast_lane_subscribe().
  *
  * The pointers are valid only during the callback; copy what is needed. The callback runs on one
- * of the context's threads, one call at a time. It may call tv_fast_lane_send() and tv_free() on
- * the lane.
+ * of the context's threads, one call at a time. Those threads also run the engine, so return
+ * quickly and hand slow work, such as a radio write, to another thread. It may call
+ * tv_fast_lane_send() and tv_free() on the lane.
  */
 typedef void (*TVFastLaneSubscribeCallback)(TVResult result, const TVKeyPublic* sender,
                                             uint64_t seq, uint64_t sent_ms, const uint8_t* data,
