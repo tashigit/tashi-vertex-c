@@ -41,15 +41,17 @@
  * accepted, so a recorded message replayed to a node whose lane has just started, or from a boot
  * older than the last 64, is accepted once. If a stale value matters, check sent_ms.
  *
- * @see tv_free() to release the lane. Free it before its context.
+ * @see tv_free() to release the lane. Freeing the context first ends the lane's subscription, and
+ * the lane must still be freed after.
  */
 typedef struct TVFastLane TVFastLane;
 
 /**
- * @brief Called for each status message on a subscribed lane, and once more when the lane is
- * freed.
+ * @brief Called for each status message on a subscribed lane, and once more when the lane or its
+ * context is freed.
  *
- * @param result TV_OK with a message, or TV_ERROR_MESSAGE_RECEIVE once the lane has been freed.
+ * @param result TV_OK with a message, or TV_ERROR_MESSAGE_RECEIVE once the lane or its context
+ *               has been freed.
  *               The TV_ERROR_MESSAGE_RECEIVE call is the last one, so user_data can be released
  *               in it. The other arguments are 0 or NULL in that call.
  * @param sender The sender's public key, as listed in the address book.
@@ -96,8 +98,8 @@ extern TVResult tv_fast_lane_start(const TVContext* context, const TVKeySecret* 
 extern TVResult tv_fast_lane_send(const TVFastLane* lane, const uint8_t* data, size_t len);
 
 /**
- * @brief Delivers every status message from the other nodes to a callback, until the lane is
- * freed.
+ * @brief Delivers every status message from the other nodes to a callback, until the lane or its
+ * context is freed.
  *
  * Messages that arrived before this call, or while the callback was busy, wait in the lane with
  * only the newest one per sender, and are delivered in the order their senders first had one
@@ -105,10 +107,14 @@ extern TVResult tv_fast_lane_send(const TVFastLane* lane, const uint8_t* data, s
  *
  * When the lane is freed with tv_free(), the callback runs once more with
  * TV_ERROR_MESSAGE_RECEIVE and is not called again. Calls can still arrive after tv_free()
- * returns; the TV_ERROR_MESSAGE_RECEIVE call is always the last one. Freeing the context waits
- * for it.
+ * returns; the TV_ERROR_MESSAGE_RECEIVE call is always the last one.
  *
- * A lane has one subscription: a second call returns TV_ERROR_ARGUMENT.
+ * Freeing the context ends the subscription of every lane on it in the same way, and tv_free() on
+ * the context returns once each of those last calls has run, so it never waits on an open lane.
+ * Those lanes must still be freed, and freeing them makes no further call.
+ *
+ * A lane has one subscription: a second call returns TV_ERROR_ARGUMENT. Once the context has been
+ * freed, this returns TV_ERROR_MESSAGE_RECEIVE and the callback is never called.
  */
 extern TVResult tv_fast_lane_subscribe(const TVFastLane* lane,
                                        TVFastLaneSubscribeCallback callback, void* user_data);
